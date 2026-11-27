@@ -1,4 +1,4 @@
-# UCC Found
+# UCC-LOST-AND-FOUND-MANAGEMENT-SYSTEM
 
 A responsive React + TypeScript frontend with an Express API and a local SQLite database for campus lost-and-found reports.
 
