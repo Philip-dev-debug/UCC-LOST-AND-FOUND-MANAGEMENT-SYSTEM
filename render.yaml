@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: ucc-found
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: ucc-found-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.17.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/ucc-lost-found.sqlite
+      - key: ADMIN_EMAIL
+        value: admin@ucc.edu.gh
+      - key: ADMIN_PASSWORD
+        sync: false
