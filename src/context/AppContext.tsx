@@ -65,10 +65,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const refreshWorkspace = async () => {
+  const refreshWorkspace = async (includeClaims = true) => {
     const [nextItems, nextClaims] = await Promise.all([
       apiRequest<Item[]>('/api/items'),
-      apiRequest<Claim[]>('/api/claims')
+      includeClaims ? apiRequest<Claim[]>('/api/claims') : Promise.resolve<Claim[]>([])
     ]);
     setItems(nextItems);
     setClaims(nextClaims);
@@ -84,8 +84,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setCurrentUser(null);
-        setItems([]);
-        setClaims([]);
+        try {
+          await refreshWorkspace(false);
+        } catch (publicReportsError) {
+          setLoadError(
+            publicReportsError instanceof Error
+              ? publicReportsError.message
+              : 'Reports could not be loaded.'
+          );
+        }
       } else {
         setLoadError(error instanceof Error ? error.message : 'The application could not connect to the API.');
       }
@@ -119,8 +126,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     await apiRequest<void>('/api/auth/logout', { method: 'POST' });
     setCurrentUser(null);
-    setItems([]);
-    setClaims([]);
+    await refreshWorkspace(false);
   };
 
   const submitReport = async (draft: ReportDraft) => {
