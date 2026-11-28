@@ -37,6 +37,10 @@ app.set('trust proxy', 1);
 app.use(helmet());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(clientBuildDirectory));
+app.use('/api', (_request, response, next) => {
+  response.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,

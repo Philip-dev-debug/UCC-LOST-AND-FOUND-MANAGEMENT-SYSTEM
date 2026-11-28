@@ -37,6 +37,7 @@ class ApiError extends Error {
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...options,
+    cache: 'no-store',
     credentials: 'same-origin',
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -104,6 +105,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void retryLoad();
   }, []);
+
+  useEffect(() => {
+    let refreshInProgress = false;
+    const refreshWhenVisible = async () => {
+      if (document.visibilityState !== 'visible' || refreshInProgress) return;
+      refreshInProgress = true;
+      try {
+        await refreshWorkspace(currentUser !== null);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          setCurrentUser(null);
+          try {
+            await refreshWorkspace(false);
+          } catch (publicReportsError) {
+            console.error('Could not refresh public reports:', publicReportsError);
+          }
+        } else {
+          console.error('Could not refresh shared reports:', error);
+        }
+      } finally {
+        refreshInProgress = false;
+      }
+    };
+
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [currentUser]);
 
   const signIn = async (email: string, password: string) => {
     const user = await apiRequest<User>('/api/auth/login', {
