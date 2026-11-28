@@ -25,11 +25,11 @@ export async function verifyPassword(password, storedHash) {
   return timingSafeEqual(actual, expected);
 }
 
-export function createSession(database, userId) {
-  database.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+export async function createSession(database, userId) {
+  await database.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
   const token = randomBytes(32).toString('base64url');
   const tokenHash = hashSessionToken(token);
-  database.prepare(
+  await database.prepare(
     'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)'
   ).run(tokenHash, userId, Date.now() + SESSION_TTL_SECONDS * 1000);
   return token;

@@ -58,10 +58,10 @@ test('passwords are stored as verifiable hashes and session tokens are hashed', 
   assert.notEqual(hashSessionToken('session-token'), 'session-token');
 });
 
-test('SQLite schema creates relational tables and enforces data constraints', () => {
+test('SQLite schema creates relational tables and enforces data constraints', async () => {
   const database = createDatabase(':memory:');
   try {
-    initializeDatabase(database);
+    await initializeDatabase(database);
     const ownerId = 'a2b3c4d5-e6f7-4890-ab12-cd34ef567890';
     database.prepare(
       'INSERT INTO users (id, full_name, email, password_hash) VALUES (?, ?, ?, ?)'
@@ -74,27 +74,27 @@ test('SQLite schema creates relational tables and enforces data constraints', ()
       'INSERT INTO items (id, owner_id, type, title, category, location, description) VALUES (?, ?, ?, ?, ?, ?, ?)'
     ).run('c2b3c4d5-e6f7-4890-ab12-cd34ef567890', ownerId, 'missing', 'Test', 'Other', 'Library', 'Details'));
   } finally {
-    closeDatabase(database);
+    await closeDatabase(database);
   }
 });
 
 test('starter reports appear in an empty database without overwriting existing reports', async () => {
   const database = createDatabase(':memory:');
   try {
-    initializeDatabase(database);
+    await initializeDatabase(database);
     assert.equal(await seedSampleItems(database), 6);
     assert.equal(database.prepare('SELECT count(*) AS total FROM items').get().total, 6);
     assert.equal(await seedSampleItems(database), 0);
     assert.equal(database.prepare('SELECT count(*) AS total FROM items').get().total, 6);
   } finally {
-    closeDatabase(database);
+    await closeDatabase(database);
   }
 });
 
 test('only resolved reports can be deleted and associated claims are removed', async () => {
   const database = createDatabase(':memory:');
   try {
-    initializeDatabase(database);
+    await initializeDatabase(database);
     await seedSampleItems(database);
     const resolvedId = '00000000-0000-4000-8000-000000000104';
     const openId = '00000000-0000-4000-8000-000000000102';
@@ -106,12 +106,12 @@ test('only resolved reports can be deleted and associated claims are removed', a
       'INSERT INTO claims (id, item_id, claimant_id, message) VALUES (?, ?, ?, ?)'
     ).run('b2b3c4d5-e6f7-4890-ab12-cd34ef567890', resolvedId, claimantId, 'This is a sufficiently detailed test claim.');
 
-    assert.equal(deleteResolvedItem(database, 'c2b3c4d5-e6f7-4890-ab12-cd34ef567890'), 'not-found');
-    assert.equal(deleteResolvedItem(database, openId), 'not-resolved');
-    assert.equal(deleteResolvedItem(database, resolvedId), 'deleted');
+    assert.equal(await deleteResolvedItem(database, 'c2b3c4d5-e6f7-4890-ab12-cd34ef567890'), 'not-found');
+    assert.equal(await deleteResolvedItem(database, openId), 'not-resolved');
+    assert.equal(await deleteResolvedItem(database, resolvedId), 'deleted');
     assert.equal(database.prepare('SELECT 1 FROM items WHERE id = ?').get(resolvedId), undefined);
     assert.equal(database.prepare('SELECT 1 FROM claims WHERE item_id = ?').get(resolvedId), undefined);
   } finally {
-    closeDatabase(database);
+    await closeDatabase(database);
   }
 });

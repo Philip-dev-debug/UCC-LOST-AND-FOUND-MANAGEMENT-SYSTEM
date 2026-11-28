@@ -8,17 +8,17 @@ A responsive React + TypeScript frontend with an Express API and a local SQLite 
 
 No separate database server or Docker installation is needed.
 
-## Deploy to Render
+## Free deployment to Render and Supabase
 
-The [Render Blueprint](./render.yaml) deploys the frontend and API as one Node web service and mounts a persistent disk for the SQLite database. A persistent disk requires a paid Render service plan and may incur charges.
+The [Render Blueprint](./render.yaml) runs the frontend and API on Render's free web-service plan and stores application data in Supabase PostgreSQL. This avoids losing SQLite data when Render's free service sleeps or redeploys. The free tiers have limits: Render services cold-start after inactivity, and Supabase free projects are limited to 500 MB and may pause after a week without activity. This is suitable for a demo, not a production availability guarantee.
 
-1. Push this project to a GitHub repository you control. Do not commit `.env`, the SQLite database, or credentials.
-2. In Render, choose **New → Blueprint**, connect the repository, and select `render.yaml`.
-3. When prompted, set `ADMIN_PASSWORD` to a new, unique password of at least 12 characters in Render's environment-variable form. Do not put it in `render.yaml` or source control.
-4. Review the selected plan and disk cost, then approve creation. Render builds the frontend, starts the API, and checks `/api/health`.
-5. Open the Render URL and sign in with `ADMIN_EMAIL` and the password you configured.
+1. Create a free Supabase project. In **Project Settings → Database**, copy its PostgreSQL connection string using the **Session pooler** option.
+2. In Render, choose **New → Blueprint**, connect this repository, and select `render.yaml`.
+3. Set `DATABASE_URL` to the Supabase connection string and `ADMIN_PASSWORD` to a new, unique password of at least 12 characters in Render's secret prompts. Never put either value in source control or send it in chat.
+4. Confirm Render's service plan is **Free**, then deploy. Render builds the frontend and API and checks `/api/health`; the app creates the tables and configured admin at startup.
+5. Open the Render URL and sign in with `ADMIN_EMAIL` and the password you set in Render.
 
-The first deployment creates the configured administrator if it is missing, then adds sample reports if the database is empty. Restarting the service does not reset an existing admin password or erase the database. Back up the persistent disk before making changes; this SQLite setup is intended for a small demo, not high-availability production use.
+The cloud database starts fresh with sample reports; local users, reports, and claims are not migrated. The Supabase connection string is a secret and must be configured only in Render's environment settings.
 
 ## First-time setup (Windows PowerShell)
 

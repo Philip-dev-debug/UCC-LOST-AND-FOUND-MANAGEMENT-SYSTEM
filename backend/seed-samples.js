@@ -3,7 +3,7 @@ import { seedSampleItems } from './sample-data.js';
 
 const database = getDatabase();
 try {
-  initializeDatabase();
+  await initializeDatabase(database);
   const inserted = await seedSampleItems(database);
   if (inserted) {
     console.log(`Added ${inserted} starter reports.`);
@@ -14,5 +14,5 @@ try {
   console.error('Could not add starter reports:', error.message);
   process.exitCode = 1;
 } finally {
-  closeDatabase(database);
+  await closeDatabase(database);
 }

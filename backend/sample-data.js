@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { hashPassword } from './auth.js';
+import { withTransaction } from './db.js';
 
 const sampleOwner = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -75,22 +76,22 @@ const sampleItems = [
 ];
 
 export async function seedSampleItems(database) {
-  if (database.prepare('SELECT 1 FROM items LIMIT 1').get()) return 0;
+  if (await database.prepare('SELECT 1 FROM items LIMIT 1').get()) return 0;
 
   const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
-  let inserted = 0;
-  database.exec('BEGIN IMMEDIATE');
-  try {
-    database.prepare(
-      'INSERT OR IGNORE INTO users (id, full_name, email, password_hash) VALUES (?, ?, ?, ?)'
+  return withTransaction(database, async (transaction) => {
+    let inserted = 0;
+    await transaction.prepare(
+      'INSERT INTO users (id, full_name, email, password_hash) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING'
     ).run(sampleOwner.id, sampleOwner.fullName, sampleOwner.email, passwordHash);
-    const addItem = database.prepare(
-      `INSERT OR IGNORE INTO items
+    const addItem = transaction.prepare(
+      `INSERT INTO items
        (id, owner_id, type, title, category, location, reported_at, status, description, image_uri, reward)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT DO NOTHING`
     );
     for (const item of sampleItems) {
-      const result = addItem.run(
+      const result = await addItem.run(
         item.id,
         sampleOwner.id,
         item.type,
@@ -105,10 +106,6 @@ export async function seedSampleItems(database) {
       );
       inserted += result.changes;
     }
-    database.exec('COMMIT');
-  } catch (error) {
-    database.exec('ROLLBACK');
-    throw error;
-  }
-  return inserted;
+    return inserted;
+  });
 }
