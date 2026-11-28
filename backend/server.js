@@ -5,7 +5,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { closeDatabase, getDatabase, initializeDatabase, withTransaction } from './db.js';
-import { deleteResolvedItem } from './items.js';
+import { deleteResolvedItem, parseItemImage, publicItem } from './items.js';
 import { seedSampleItems } from './sample-data.js';
 import {
   createSession,
@@ -67,23 +67,6 @@ function publicUser(row) {
   };
 }
 
-function publicItem(row) {
-  return {
-    id: row.id,
-    ownerId: row.owner_id,
-    type: row.type,
-    title: row.title,
-    category: row.category,
-    location: row.location,
-    reportedAt: row.reported_at,
-    status: row.status,
-    description: row.description,
-    ownerName: row.owner_name,
-    imageUri: row.image_uri || undefined,
-    reward: row.reward || undefined
-  };
-}
-
 function publicClaim(row) {
   return {
     id: row.id,
@@ -99,7 +82,12 @@ function publicClaim(row) {
 const itemSelect = `
   SELECT items.id, items.owner_id, items.type, items.title, items.category,
          items.location, items.reported_at, items.status, items.description,
-         items.image_uri, items.reward, users.full_name AS owner_name
+         CASE
+           WHEN items.image_uri LIKE 'data:image/%'
+             THEN '/api/items/' || items.id || '/image'
+           ELSE items.image_uri
+         END AS image_uri,
+         items.reward, users.full_name AS owner_name
   FROM items
   JOIN users ON users.id = items.owner_id`;
 
@@ -208,6 +196,17 @@ app.post('/api/auth/logout', async (request, response) => {
 
 app.get('/api/auth/me', requireAuth, (request, response) => {
   response.json(request.user);
+});
+
+app.get('/api/items/:itemId/image', async (request, response) => {
+  if (!isUuid(request.params.itemId)) throw new HttpError(400, 'The report ID is invalid.');
+  const row = await database.prepare('SELECT image_uri FROM items WHERE id = ?').get(request.params.itemId);
+  const image = row ? parseItemImage(row.image_uri) : null;
+  if (!image) throw new HttpError(404, 'The report image was not found.');
+
+  response.setHeader('Cache-Control', 'public, max-age=3600');
+  response.setHeader('Content-Type', image.contentType);
+  response.send(image.body);
 });
 
 app.get('/api/items', async (_request, response) => {

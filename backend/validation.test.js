@@ -11,7 +11,7 @@ import {
 } from './validation.js';
 import { hashPassword, hashSessionToken, verifyPassword } from './auth.js';
 import { closeDatabase, createDatabase, initializeDatabase } from './db.js';
-import { deleteResolvedItem } from './items.js';
+import { deleteResolvedItem, parseItemImage, publicItem } from './items.js';
 import { seedSampleItems } from './sample-data.js';
 
 test('registration normalizes email and rejects short passwords', () => {
@@ -52,6 +52,30 @@ test('report validation accepts photos up to 5 MB and rejects larger payloads', 
 
   assert.equal(validateReport({ ...report, imageUri: fiveMegabyteImage }).error, undefined);
   assert.ok(validateReport({ ...report, imageUri: oversizedImage }).error);
+});
+
+test('public report responses return stored photos through a separate image URL', () => {
+  const id = 'a2b3c4d5-e6f7-4890-ab12-cd34ef567890';
+  const body = Buffer.from('small test image');
+  const dataUrl = `data:image/jpeg;base64,${body.toString('base64')}`;
+  const item = publicItem({
+    id,
+    owner_id: 'owner-id',
+    type: 'found',
+    title: 'Blue notebook',
+    category: 'Books',
+    location: 'Library',
+    reported_at: '2026-11-28',
+    status: 'open',
+    description: 'Found near the front desk.',
+    owner_name: 'Test User',
+    image_uri: dataUrl,
+    reward: null
+  });
+
+  assert.equal(item.imageUri, `/api/items/${id}/image`);
+  assert.deepEqual(parseItemImage(dataUrl), { contentType: 'image/jpeg', body });
+  assert.equal(parseItemImage('https://example.com/image.jpg'), null);
 });
 
 test('claim messages and moderator statuses are constrained', () => {
