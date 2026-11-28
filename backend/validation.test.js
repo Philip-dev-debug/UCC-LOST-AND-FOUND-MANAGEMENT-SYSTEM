@@ -39,6 +39,21 @@ test('report validation accepts valid reports and rejects invalid categories', (
   assert.ok(validateReport({ ...report, category: 'Anything' }).error);
 });
 
+test('report validation accepts photos up to 5 MB and rejects larger payloads', () => {
+  const report = {
+    type: 'found',
+    title: 'Blue notebook',
+    category: 'Books',
+    location: 'Library',
+    description: 'Found near the front desk.'
+  };
+  const fiveMegabyteImage = `data:image/jpeg;base64,${Buffer.alloc(5 * 1024 * 1024).toString('base64')}`;
+  const oversizedImage = `data:image/jpeg;base64,${Buffer.alloc(5 * 1024 * 1024 + 8 * 1024).toString('base64')}`;
+
+  assert.equal(validateReport({ ...report, imageUri: fiveMegabyteImage }).error, undefined);
+  assert.ok(validateReport({ ...report, imageUri: oversizedImage }).error);
+});
+
 test('claim messages and moderator statuses are constrained', () => {
   assert.ok(validateClaim({ message: 'Too short' }).error);
   assert.equal(validateClaim({ message: 'A sufficiently detailed claim.' }).value.message.length > 0, true);

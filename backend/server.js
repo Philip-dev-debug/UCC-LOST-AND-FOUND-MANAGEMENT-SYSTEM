@@ -35,7 +35,7 @@ const clientBuildDirectory = resolve(process.cwd(), 'dist');
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(express.static(clientBuildDirectory));
 app.use('/api', (_request, response, next) => {
   response.setHeader('Cache-Control', 'no-store');

@@ -7,6 +7,7 @@ const categories = new Set([
   'Accessories',
   'Other'
 ]);
+const maxImageDataUrlLength = 7_000_000;
 
 export function normalizeEmail(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -65,10 +66,10 @@ export function validateReport(body) {
   if (reward.length > 40) return { error: 'Reward must be 40 characters or fewer.' };
   if (type === 'found' && reward) return { error: 'Rewards can only be added to lost-item reports.' };
   if (imageUri && (
-    imageUri.length > 1_300_000 ||
+    imageUri.length > maxImageDataUrlLength ||
     !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageUri)
   )) {
-    return { error: 'Choose a PNG, JPEG, or WebP image smaller than 900 KB.' };
+    return { error: 'Choose a PNG, JPEG, or WebP image up to 5 MB.' };
   }
 
   return {

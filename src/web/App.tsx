@@ -45,6 +45,7 @@ import { ReportDraft, useAppContext } from '../context/AppContext';
 import { Claim, Item, ItemStatus, ReportType } from '../data/mockData';
 
 const categories = ['Electronics', 'Documents', 'School Supplies', 'Jewellery', 'Books', 'Accessories', 'Other'];
+const maxPhotoSize = 5 * 1024 * 1024;
 
 function App() {
   const { currentUser, isLoading, loadError, retryLoad } = useAppContext();
@@ -352,8 +353,8 @@ function ReportPage() {
       setError('Choose an image file to continue.');
       return;
     }
-    if (file.size > 900_000) {
-      setError('Choose an image smaller than 900 KB.');
+    if (file.size > maxPhotoSize) {
+      setError('Choose an image up to 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -389,7 +390,7 @@ function ReportPage() {
   return <div className="page-stack"><PageHeading eyebrow="SHARE A REPORT" title="Help bring it back." description="Add enough detail to help someone recognize it. Please leave out private identification numbers." /><div className="report-layout"><form className="form-card report-form" onSubmit={submit}>
     <div className="type-toggle"><button type="button" className={type === 'lost' ? 'type-toggle-active' : ''} onClick={() => setType('lost')}><Search size={17} /> I lost an item</button><button type="button" className={type === 'found' ? 'type-toggle-active' : ''} onClick={() => setType('found')}><PackageCheck size={17} /> I found an item</button></div>
     <div className="form-grid"><label className="span-two">What is the item?<input name="title" placeholder="e.g. Black wireless headphones" required maxLength={70} /></label><label>Category<select name="category" required defaultValue=""><option value="" disabled>Select a category</option>{categories.map((entry) => <option key={entry}>{entry}</option>)}</select></label><label>Where was it last seen / found?<input name="location" placeholder="e.g. Science Block, Room 4" required maxLength={100} /></label><label className="span-two">Description<textarea name="description" rows={4} placeholder="Colour, brand, distinguishing details. Keep unique proof private." required maxLength={800} /></label>{type === 'lost' && <label>Reward (optional)<input name="reward" placeholder="e.g. GHS 50" maxLength={40} /></label>}
-      <div className="span-two"><label className="field-label">Photo (optional)</label><label className="upload-zone">{imageUri ? <img className="upload-preview" src={imageUri} alt="Selected item preview" /> : <span className="upload-empty"><ImagePlus size={22} /><b>Add a photo</b><small>PNG or JPG, up to 900 KB</small></span>}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setError(''); void pickImage(event.target.files?.[0]); }} /><span className="upload-action">{imageUri ? 'Change photo' : 'Choose photo'}</span></label></div>
+      <div className="span-two"><label className="field-label">Photo (optional)</label><label className="upload-zone">{imageUri ? <img className="upload-preview" src={imageUri} alt="Selected item preview" /> : <span className="upload-empty"><ImagePlus size={22} /><b>Add a photo</b><small>PNG, JPG, or WebP, up to 5 MB</small></span>}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setError(''); void pickImage(event.target.files?.[0]); }} /><span className="upload-action">{imageUri ? 'Change photo' : 'Choose photo'}</span></label></div>
     </div>
     <div className="form-notice"><ShieldCheck size={17} /><span>For safety, don’t include your phone number, home address, or full ID number in the public description.</span></div>
     {error && <div role="alert" className="form-message error">{error}</div>}
